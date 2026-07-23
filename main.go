@@ -36,8 +36,25 @@ func parseOptions(args []string) (options, []string, error) {
 func main() {
 	opts, paths, err := parseOptions(os.Args[1:])
 	if err != nil {
+		if err == errHelp {
+			fmt.Fprintln(os.Stderr, "usage: tokcount [--json] PATH...")
+			return
+		}
 		fmt.Fprintln(os.Stderr, "tokcount:", err)
 		os.Exit(2)
 	}
-	fmt.Fprintf(os.Stdout, "tokcount: %d path(s), json=%v\n", len(paths), opts.JSON)
+	report, err := summarizePaths(paths)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "tokcount:", err)
+		os.Exit(1)
+	}
+	if opts.JSON {
+		err = writeJSON(os.Stdout, report)
+	} else {
+		err = writeTable(os.Stdout, report)
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "tokcount:", err)
+		os.Exit(1)
+	}
 }
