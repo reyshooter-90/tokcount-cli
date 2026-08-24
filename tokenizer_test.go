@@ -1,6 +1,10 @@
 package main
 
 import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -48,5 +52,43 @@ func TestParseOptions(t *testing.T) {
 	}
 	if _, _, err := parseOptions([]string{"--bogus"}); err == nil {
 		t.Fatal("expected flag error")
+	}
+}
+
+func TestSummarizePaths(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "a.txt"), []byte("alpha beta\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	sub := filepath.Join(dir, "sub")
+	if err := os.Mkdir(sub, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(sub, "b.txt"), []byte("gamma!\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	report, err := summarizePaths([]string{dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(report.Files) != 2 {
+		t.Fatalf("files = %d", len(report.Files))
+	}
+	if report.Totals.Lines != 2 || report.Totals.Tokens != 4 {
+		t.Fatalf("totals = %+v", report.Totals)
+	}
+}
+
+func TestWriteJSON(t *testing.T) {
+	report := Report{
+		Files:  []FileSummary{{Path: "a.txt", Bytes: 4, Lines: 1, Tokens: 1, Words: 1}},
+		Totals: Totals{Bytes: 4, Lines: 1, Tokens: 1, Words: 1},
+	}
+	var buf bytes.Buffer
+	if err := writeJSON(&buf, report); err != nil {
+		t.Fatal(err)
+	}
+	if !json.Valid(buf.Bytes()) {
+		t.Fatal("invalid json")
 	}
 }
