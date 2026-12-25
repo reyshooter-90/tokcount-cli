@@ -39,7 +39,7 @@ tokcount corpus/ --json
 }
 ```
 
-The heuristic is byte based, so non-Latin scripts are grouped by UTF-8 byte runs rather than language-aware tokenizers. Binary files are read as text; point it at text corpora. Very long lines are handled by a 4 MiB scanner buffer.
+The heuristic is byte based, so non-Latin scripts are grouped by UTF-8 byte runs rather than language-aware tokenizers. Binary files are read as text; point it at text corpora. Very long lines are handled by a 4 MiB scanner buffer. Lines above that limit return a scanner error; split them before counting.
 
 ## Tests
 
